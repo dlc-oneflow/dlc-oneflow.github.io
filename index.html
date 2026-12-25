@@ -169,7 +169,7 @@ const dateLabel=p=>p.demo?'Voorbeeldvideo':new Date(p.created).toLocaleDateStrin
 const countComments=p=>(Array.isArray(state.comments[p.id])?state.comments[p.id]:[]).length;
 function navHTML(key,label,icon){return '<button class="navitem" data-route="'+key+'" data-nav="'+key+'">'+I(icon)+'<span>'+label+'</span></button>'}
 function setupNav(){
- $('sidebar').innerHTML='<div class="navgroup">'+navHTML('home','Ontdekken','home')+navHTML('flow','Flow clips','flow')+navHTML('watch','Lange video’s','watch')+navHTML('room','Unfiltered Room','room')+navHTML('online','OneFlow online','watch')+'</div><div class="navgroup">'+navHTML('create','Creator Studio','plus')+navHTML('saved','Bewaard','save')+navHTML('following','Volgend','heart')+navHTML('profile','Mijn kanaal','profile')+navHTML('settings','Instellingen','settings')+'</div><div class="sidebar-foot"><strong>DLC OneFlow</strong>Online testversie 1.2<br>One flow. One love. One light.</div>';
+ $('sidebar').innerHTML='<div class="navgroup">'+navHTML('home','Ontdekken','home')+navHTML('flow','Flow clips','flow')+navHTML('watch','Lange video’s','watch')+navHTML('room','Unfiltered Room','room')+navHTML('online','OneFlow online','watch')+'</div><div class="navgroup">'+navHTML('create','Creator Studio','plus')+navHTML('saved','Bewaard','save')+navHTML('following','Volgend','heart')+navHTML('profile','Mijn kanaal','profile')+navHTML('settings','Instellingen','settings')+'</div><div class="sidebar-foot"><strong>DLC OneFlow</strong>Online testversie 1.2.1<br>One flow. One love. One light.</div>';
  $('mobile-nav').innerHTML=[['home','Ontdek','home'],['flow','Flow','flow'],['create','Maken','plus'],['watch','Video’s','watch'],['profile','Mijn kanaal','profile']].map(([k,n,i])=>'<button class="'+(k==='create'?'create-nav':'')+'" data-route="'+k+'" data-nav="'+k+'">'+I(i)+'<span>'+n+'</span></button>').join('');
  $('search-icon').innerHTML=I('search');$('search-submit').innerHTML=I('chevron');$('theme-button').innerHTML=I('palette');
  updateNav();
@@ -287,12 +287,12 @@ window.OneFlowLogic={normalizeState,timeLabel,validateMedia,categoryList:CATEGOR
 async function init(){setTheme(state.theme);setupNav();try{mine=(await dbAll()).filter(p=>p&&p.id&&p.blob instanceof Blob);storageOK=true}catch(e){console.warn('OneFlow storage',e)}const [r,id]=routeFromHash();activeRoute=r;activeId=id;render();window.OneFlowOnline?.boot()}
 window.addEventListener('DOMContentLoaded',init,{once:true});
 
-/* DLC OneFlow 1.2: opt-in online community. Local media stays local. */
+/* DLC OneFlow 1.2.1: opt-in online community. Local media stays local. */
 const OF_URL='https://mdcgvolsiqtpsfildlvm.supabase.co';
 const OF_KEY='sb_publishable_i1Nt5_8ssFzijkx0sfJg0g_QCyapbau';
 const OF_BUCKET='oneflow-videos', OF_LIMIT=20971520;
 const of={client:null,ready:false,loading:false,error:'',user:null,role:null,profile:null,list:[],seen:false,updated:0,busy:false,own:[],likes:new Set(),saved:new Set(),follows:new Set(),details:new Map(),draft:null,filter:'all',query:'',mode:'all',reports:[],reportsReady:false,reportLoading:false};
-const ofVideoFields='id,owner_id,title,description,category,format,room,duration,cover,path,status,created_at,oneflow_profiles(id,name,handle,bio,photo)';
+const ofVideoFields='id,owner_id,title,description,category,format,room,duration,cover,path,status,created_at,oneflow_profiles:oneflow_profiles!oneflow_videos_owner_id_fkey(id,name,handle,bio,photo)';
 const ofId=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 const ofOnlineRoute=()=>activeRoute.startsWith('online');
 const ofCanWrite=()=>!!(of.ready&&of.user&&of.role&&of.profile);
@@ -509,7 +509,7 @@ async function ofLoadDetail(id,force=false){
   try{
    const video=ofResult(await of.client.from('oneflow_videos').select(ofVideoFields).eq('id',id).maybeSingle());
    let comments=[],commentError='';
-   if(video){try{comments=ofResult(await of.client.from('oneflow_comments').select('id,author_id,body,created_at,oneflow_profiles(id,name,photo)').eq('video_id',id).order('created_at',{ascending:true}).limit(500))||[]}catch(e){commentError=ofMsg(e)}}
+   if(video){try{comments=ofResult(await of.client.from('oneflow_comments').select('id,author_id,body,created_at,oneflow_profiles:oneflow_profiles!oneflow_comments_author_id_fkey(id,name,photo)').eq('video_id',id).order('created_at',{ascending:true}).limit(500))||[]}catch(e){commentError=ofMsg(e)}}
    if(ver===ofSessionVersion)of.details.set(id,{video,comments,commentError});
   }catch(e){if(ver===ofSessionVersion)of.details.set(id,{error:ofMsg(e)})}
   finally{ofDetailPending.delete(id);if(activeRoute==='online-video'&&activeId===id){if(!of.details.has(id))ofLoadDetail(id);else render()}}
@@ -524,7 +524,7 @@ function ofModeration(){
 async function ofLoadReports(){
  if(!of.ready||of.role!=='moderator'||of.reportLoading)return;
  of.reportLoading=true;
- try{of.reports=ofResult(await of.client.from('oneflow_reports').select('video_id,reason,created_at,oneflow_videos(title)').order('created_at',{ascending:false}).limit(100))||[];of.reportsReady=true}
+ try{of.reports=ofResult(await of.client.from('oneflow_reports').select('video_id,reason,created_at,oneflow_videos:oneflow_videos!oneflow_reports_video_id_fkey(title)').order('created_at',{ascending:false}).limit(100))||[];of.reportsReady=true}
  catch(e){toast(ofMsg(e));of.reportsReady=true}
  finally{of.reportLoading=false;if(activeRoute==='online-moderation')render()}
 }
@@ -621,7 +621,7 @@ async function ofAction(a,id,b){
 }
 async function ofUpdateComments(id){
  const d=of.details.get(id);if(!d?.video)return;
- d.comments=ofResult(await of.client.from('oneflow_comments').select('id,author_id,body,created_at,oneflow_profiles(id,name,photo)').eq('video_id',id).order('created_at',{ascending:true}).limit(500))||[];
+ d.comments=ofResult(await of.client.from('oneflow_comments').select('id,author_id,body,created_at,oneflow_profiles:oneflow_profiles!oneflow_comments_author_id_fkey(id,name,photo)').eq('video_id',id).order('created_at',{ascending:true}).limit(500))||[];
  if(activeRoute==='online-video'&&activeId===id&&$('of-comments'))$('of-comments').innerHTML=ofComments(d)
 }
 document.addEventListener('click',e=>{
