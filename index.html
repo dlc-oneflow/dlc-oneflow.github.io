@@ -128,7 +128,24 @@ const iconButton=(text,icon,attrs='',cls='btn')=>'<button type="button" class="'
 function toast(s){const e=$('toast');e.textContent=s;e.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{e.hidden=true},3500)}
 function persist(){try{localStorage.setItem(storageKey,JSON.stringify(state));return true}catch(_){toast('Instellingen konden niet worden bewaard.');return false}}
 function setTheme(theme){state.theme=['twilight','bloom','garden'].includes(theme)?theme:'twilight';document.documentElement.dataset.theme=state.theme;persist()}
-function openDB(){return dbPromise||(dbPromise=new Promise((res,rej)=>{if(!window.indexedDB){rej(Error('Lokale video-opslag is niet beschikbaar.'));return}const r=indexedDB.open('DLCOneFlowMediaV1',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('videos'))r.result.createObjectStore('videos',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>{dbPromise=null;rej(r.error||Error('Opslag niet beschikbaar'))}}))}
+function openDB(){
+ if(dbPromise)return dbPromise;
+ let pending;
+ pending=new Promise((res,rej)=>{
+  if(!window.indexedDB){rej(Error('Lokale video-opslag is niet beschikbaar.'));return}
+  let settled=false,timer;
+  const fail=error=>{if(settled)return;settled=true;clearTimeout(timer);rej(error)};
+  const r=indexedDB.open('DLCOneFlowMediaV1',1);
+  timer=setTimeout(()=>fail(Error('Lokale opslag reageert nog niet.')),8000);
+  r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('videos'))r.result.createObjectStore('videos',{keyPath:'id'})};
+  r.onblocked=()=>fail(Error('Lokale opslag is bezig in een ander venster.'));
+  r.onsuccess=()=>{if(settled){r.result.close?.();return}settled=true;clearTimeout(timer);r.result.onversionchange=()=>{r.result.close?.();if(dbPromise===pending)dbPromise=null};res(r.result)};
+  r.onerror=()=>fail(r.error||Error('Opslag niet beschikbaar'));
+ });
+ dbPromise=pending;
+ pending.catch(()=>{if(dbPromise===pending)dbPromise=null});
+ return pending;
+}
 async function dbAll(){const d=await openDB();return new Promise((res,rej)=>{const r=d.transaction('videos').objectStore('videos').getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function dbPut(item){const d=await openDB();return new Promise((res,rej)=>{const tx=d.transaction('videos','readwrite');tx.objectStore('videos').put(item);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error||Error('Opslag mislukt'));tx.onabort=()=>rej(tx.error||Error('Opslag geannuleerd'))})}
 async function dbDelete(id){const d=await openDB();return new Promise((res,rej)=>{const tx=d.transaction('videos','readwrite');tx.objectStore('videos').delete(id);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error||Error('Verwijderen mislukt'));tx.onabort=()=>rej(tx.error||Error('Verwijderen geannuleerd'))})}
@@ -169,7 +186,7 @@ const dateLabel=p=>p.demo?'Voorbeeldvideo':new Date(p.created).toLocaleDateStrin
 const countComments=p=>(Array.isArray(state.comments[p.id])?state.comments[p.id]:[]).length;
 function navHTML(key,label,icon){return '<button class="navitem" data-route="'+key+'" data-nav="'+key+'">'+I(icon)+'<span>'+label+'</span></button>'}
 function setupNav(){
- $('sidebar').innerHTML='<div class="navgroup">'+navHTML('home','Ontdekken','home')+navHTML('flow','Flow clips','flow')+navHTML('watch','Lange video’s','watch')+navHTML('room','Unfiltered Room','room')+navHTML('online','OneFlow online','watch')+'</div><div class="navgroup">'+navHTML('create','Creator Studio','plus')+navHTML('saved','Bewaard','save')+navHTML('following','Volgend','heart')+navHTML('profile','Mijn kanaal','profile')+navHTML('settings','Instellingen','settings')+'</div><div class="sidebar-foot"><strong>DLC OneFlow</strong>Online testversie 1.2.1<br>One flow. One love. One light.</div>';
+ $('sidebar').innerHTML='<div class="navgroup">'+navHTML('home','Ontdekken','home')+navHTML('flow','Flow clips','flow')+navHTML('watch','Lange video’s','watch')+navHTML('room','Unfiltered Room','room')+navHTML('online','OneFlow online','watch')+'</div><div class="navgroup">'+navHTML('create','Creator Studio','plus')+navHTML('saved','Bewaard','save')+navHTML('following','Volgend','heart')+navHTML('profile','Mijn kanaal','profile')+navHTML('settings','Instellingen','settings')+'</div><div class="sidebar-foot"><strong>DLC OneFlow</strong>Online testversie 1.2.2<br>One flow. One love. One light.</div>';
  $('mobile-nav').innerHTML=[['home','Ontdek','home'],['flow','Flow','flow'],['create','Maken','plus'],['watch','Video’s','watch'],['profile','Mijn kanaal','profile']].map(([k,n,i])=>'<button class="'+(k==='create'?'create-nav':'')+'" data-route="'+k+'" data-nav="'+k+'">'+I(i)+'<span>'+n+'</span></button>').join('');
  $('search-icon').innerHTML=I('search');$('search-submit').innerHTML=I('chevron');$('theme-button').innerHTML=I('palette');
  updateNav();
@@ -213,7 +230,7 @@ function navigate(route,id=''){if(!routes[route])route='home';if(activeRoute==='
  try{const hash='#'+route+(id?'/'+encodeURIComponent(id):'');if(location.hash!==hash)history.pushState(null,'',hash)}catch(_){}
  render();window.scrollTo({top:0,behavior:'instant'})
 }
-function render(){const stamp=++renderToken;v.innerHTML=(routes[activeRoute]||home)();updateNav();if(!storageOK&&activeRoute==='create')v.insertAdjacentHTML('beforeend','<p class="notice">Lokale opslag is momenteel niet beschikbaar op dit apparaat.</p>');v.querySelectorAll('video[data-media]').forEach(el=>{const p=getPost(el.dataset.media);if(!p)return;el.src=source(p);el.addEventListener('play',()=>{v.querySelectorAll('video[data-media]').forEach(x=>{if(x!==el)x.pause()});markHistory(p.id)})});refreshButtons();if(activeRoute==='flow')mountFlow(stamp);if(activeRoute==='studio')window.OneFlowStudio?.mount($('dvsRoot'));window.OneFlowOnline?.afterRender()}
+function render(){const stamp=++renderToken;v.innerHTML=(routes[activeRoute]||home)();updateNav();if(!storageOK&&['home','profile','create','video','saved','following','search'].includes(activeRoute))v.insertAdjacentHTML('beforeend',startupLocalNotice());v.querySelectorAll('video[data-media]').forEach(el=>{const p=getPost(el.dataset.media);if(!p)return;el.src=source(p);el.addEventListener('play',()=>{v.querySelectorAll('video[data-media]').forEach(x=>{if(x!==el)x.pause()});markHistory(p.id)})});refreshButtons();if(activeRoute==='flow')mountFlow(stamp);if(activeRoute==='studio')window.OneFlowStudio?.mount($('dvsRoot'));window.OneFlowOnline?.afterRender()}
 function markHistory(id){state.history=[id,...state.history.filter(x=>x!==id)].slice(0,100);persist()}
 function mountFlow(stamp){const sc=$('flow-scroll');if(!sc)return;const slides=[...sc.querySelectorAll('.flow-slide')];const update=()=>{$('flow-count').textContent=(flowIndex+1)+' / '+slides.length;document.querySelectorAll('[data-flow-step]').forEach(b=>b.disabled=Number(b.dataset.flowStep)<0?flowIndex===0:flowIndex===slides.length-1)};const play=(n)=>{if(stamp!==renderToken)return;flowIndex=n;slides.forEach((s,j)=>{const vd=s.querySelector('video');if(j===n)vd.play().catch(()=>{});else vd.pause()});update()};
  if('IntersectionObserver' in window){observer=new IntersectionObserver(entries=>{const current=entries.filter(e=>e.isIntersecting&&e.intersectionRatio>=.60).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];if(current)play(Number(current.target.dataset.flowIndex))},{root:sc,threshold:[.6,.8]});slides.forEach(x=>observer.observe(x))}else{play(0)}update();
@@ -284,10 +301,68 @@ window.addEventListener('pagehide',()=>{stopMedia();if(activeRoute==='studio')wi
 window.addEventListener('pageshow',e=>{if(e.persisted){render()}});
 window.OneFlow={openPublisher,downloadBlob};
 window.OneFlowLogic={normalizeState,timeLabel,validateMedia,categoryList:CATEGORIES,initial,initials};
-async function init(){setTheme(state.theme);setupNav();try{mine=(await dbAll()).filter(p=>p&&p.id&&p.blob instanceof Blob);storageOK=true}catch(e){console.warn('OneFlow storage',e)}const [r,id]=routeFromHash();activeRoute=r;activeId=id;render();window.OneFlowOnline?.boot()}
+// First render must not depend on IndexedDB, Supabase or the network.
+let startupLocalState='loading',startupLocalError='',startupLocalPromise=null,startupLocalGeneration=0;
+function startupLocalNotice(){
+ if(storageOK)return '';
+ return '<div id="startup-local-notice" class="notice" role="status">'+
+ (startupLocalState==='error'
+ ? 'Lokale bibliotheek nog niet bereikbaar. Je online kanaal blijft werken. '+iconButton('Opnieuw proberen','watch','data-startup-retry="true"','btn outline small')
+ : 'Lokale bibliotheek laden op de achtergrond…')+'</div>';
+}
+function startupRefreshLocal(){
+ const stable=['home','profile','create','saved','following','search'].includes(activeRoute);
+ if(stable&&!publishBusy&&!$('publish-dialog')?.open&&!of.busy){
+  render();
+ }else if(activeRoute==='video'&&!v.querySelector('video[data-media]')&&!publishBusy){
+  render();
+ }else{
+  const notice=$('startup-local-notice');
+  if(notice){if(storageOK)notice.remove();else notice.outerHTML=startupLocalNotice()}
+ }
+}
+function startupLoadLocal(){
+ if(startupLocalPromise)return startupLocalPromise;
+ const generation=++startupLocalGeneration;
+ startupLocalState='loading';startupLocalError='';
+ startupLocalPromise=(async()=>{
+  let timer;
+  try{
+   const rows=await Promise.race([
+    dbAll(),
+    new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Lokale bibliotheek reageert niet op tijd.')),10000)})
+   ]);
+   if(generation!==startupLocalGeneration)return;
+   mine=rows.filter(p=>p&&p.id&&p.blob instanceof Blob);
+   storageOK=true;startupLocalState='ready';
+  }catch(e){
+   if(generation!==startupLocalGeneration)return;
+   startupLocalState='error';startupLocalError=String(e?.message||e);storageOK=false;
+   dbPromise=null;
+   console.warn('OneFlow storage',e);
+  }finally{
+   clearTimeout(timer);
+   if(generation===startupLocalGeneration){startupLocalPromise=null;startupRefreshLocal()}
+  }
+ })();
+ return startupLocalPromise;
+}
+document.addEventListener('click',e=>{
+ const button=e.target.closest?.('[data-startup-retry]');
+ if(button?.hasAttribute('data-startup-retry')){e.preventDefault();button.disabled=true;startupLoadLocal()}
+});
+function init(){
+ setTheme(state.theme);setupNav();
+ const [r,id]=routeFromHash();activeRoute=r;activeId=id;render();
+ // Schedule independent background tasks after the first synchronous render.
+ setTimeout(()=>{
+  startupLoadLocal().catch(e=>console.warn('OneFlow storage',e));
+  window.OneFlowOnline?.boot().catch(e=>console.warn('OneFlow online',e));
+ },0);
+}
 window.addEventListener('DOMContentLoaded',init,{once:true});
 
-/* DLC OneFlow 1.2.1: opt-in online community. Local media stays local. */
+/* DLC OneFlow 1.2.2: opt-in online community. Local media stays local. */
 const OF_URL='https://mdcgvolsiqtpsfildlvm.supabase.co';
 const OF_KEY='sb_publishable_i1Nt5_8ssFzijkx0sfJg0g_QCyapbau';
 const OF_BUCKET='oneflow-videos', OF_LIMIT=20971520;
@@ -687,7 +762,7 @@ routes.room=()=>ofLocalExplore('room')+ofRoomOriginal();
 routes.flow=()=>'<div class="actions of-flow-link">'+ofButton('Online Flow clips','flow','mode-short','btn primary small')+'</div>'+ofFlowOriginal();
 routes.profile=()=>'<div class="actions">'+ofRoute('Mijn online kanaal','profile','online-account','btn primary')+ofRoute('Online plaatsen','upload','online-upload','btn outline')+'</div>'+ofProfileOriginal().replace('Je profiel en je videobibliotheek.','Je lokale profiel en videobibliotheek op dit apparaat.');
 routes.create=()=>'<div class="actions">'+ofRoute('Online plaatsen','upload','online-upload','btn primary')+'</div>'+ofCreateOriginal().replace('Lokaal testen:','Lokaal maken:');
-routes.video=()=>{const p=getPost(activeId);return (p&&!p.demo?'<div class="actions">'+ofButton('Ook online plaatsen','upload','local-upload','btn primary',p.id)+'</div>':'')+ofVideoOriginal()};
+routes.video=()=>{const p=getPost(activeId);if(!p&&!storageOK&&startupLocalState==='loading')return pageHead('Video laden','Je lokale bibliotheek wordt geopend op de achtergrond.');return (p&&!p.demo?'<div class="actions">'+ofButton('Ook online plaatsen','upload','local-upload','btn primary',p.id)+'</div>':'')+ofVideoOriginal()};
 routes.search=()=>'<div class="actions">'+ofButton('Zoek ook online','search','search-online','btn primary')+'</div>'+ofSearchOriginal();
 window.OneFlowOnline={boot:ofBoot,afterRender:ofOnRender};
 
@@ -1202,6 +1277,6 @@ window.OneFlowStudio={mount,unmount,busy:()=>exporting||!!liveTake&&['recording'
 </script>
 <script>
 // Register the installable version only when served from a web host.
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update().catch(()=>{})).catch(()=>{});}
 </script>
 </body></html>
