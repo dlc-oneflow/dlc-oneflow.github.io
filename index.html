@@ -63,6 +63,33 @@ html body main #view#view #djEditor{position:relative}
 /* Local profile photo */
 .avatar{overflow:hidden;padding:0;flex-shrink:0}.avatar img{width:100%;height:100%;object-fit:cover;display:block}.profile-card .grow{min-width:0}.profile-photo-actions{margin-top:12px}.profile-photo-actions .btn{white-space:normal;text-align:left}.profile-photo-settings{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}.photo-preview-wrap{display:flex;justify-content:center;align-items:center;padding:12px}.avatar.photo-preview{width:152px;height:152px;font-size:2.5rem;box-shadow:0 6px 25px #4c28422b;border:2px solid var(--rose)}.photo-controls{display:flex;flex-wrap:wrap;gap:10px}.photo-controls .btn{flex:1;min-width:130px}#photo-dialog{max-width:min(440px,calc(100% - 24px))}#photo-status:empty{display:none}#photo-file{max-width:100%}#photo-preview img{object-fit:cover}
 </style>
+
+<style id="oneflow-online-css">
+.of-online{margin-bottom:20px}
+.of-online .section-title{align-items:center;gap:8px;flex-wrap:wrap}
+.of-panel,.of-own,.of-comment{background:var(--surface);border:1px solid var(--edge);border-radius:16px;padding:16px;margin:12px 0}
+.of-form{display:grid;gap:13px;margin:12px 0}
+.of-form label{display:grid;gap:6px;color:var(--text);font-weight:650;font-size:.94rem;min-width:0}
+.of-form input:not([type=checkbox]),.of-form textarea,.of-form select{width:100%;min-width:0;box-sizing:border-box;font:inherit}
+.of-form textarea{min-height:84px;resize:vertical}
+.of-form input[type=file]{font-size:.82rem;max-width:100%}
+.of-form .of-check{display:flex;align-items:flex-start;gap:10px;font-weight:500;line-height:1.45}
+.of-check input{flex-shrink:0;margin-top:3px}
+.of-own{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.of-own .actions{margin:0}
+.of-detail{max-width:760px;margin:0 auto}
+.of-video-holder{position:relative;display:grid;place-items:center;min-height:170px;background:#100b15;border-radius:16px;overflow:hidden;aspect-ratio:16/9}
+.of-video-holder:has(video){aspect-ratio:auto}
+.of-video-holder .of-poster{width:100%;height:100%;max-height:60dvh;object-fit:contain}
+.of-video-holder .of-play{position:absolute;background:var(--accent);box-shadow:0 6px 26px #0005}
+.of-comment p{overflow-wrap:anywhere;white-space:pre-wrap}
+.of-card h3,.of-own strong,.of-detail h1{overflow-wrap:anywhere}
+.of-flow-link{margin:0 0 12px}
+.of-card .card-meta{align-items:center}
+.of-online .notice{margin:12px 0}
+@media(min-width:700px){.of-panel{max-width:760px}.of-form{grid-template-columns:1fr}.of-form .actions{flex-wrap:wrap}}
+</style>
+
 </head>
 <body>
 <header class="header"><div class="header-inner">
@@ -142,12 +169,12 @@ const dateLabel=p=>p.demo?'Voorbeeldvideo':new Date(p.created).toLocaleDateStrin
 const countComments=p=>(Array.isArray(state.comments[p.id])?state.comments[p.id]:[]).length;
 function navHTML(key,label,icon){return '<button class="navitem" data-route="'+key+'" data-nav="'+key+'">'+I(icon)+'<span>'+label+'</span></button>'}
 function setupNav(){
- $('sidebar').innerHTML='<div class="navgroup">'+navHTML('home','Ontdekken','home')+navHTML('flow','Flow clips','flow')+navHTML('watch','Lange video’s','watch')+navHTML('room','Unfiltered Room','room')+'</div><div class="navgroup">'+navHTML('create','Creator Studio','plus')+navHTML('saved','Bewaard','save')+navHTML('following','Volgend','heart')+navHTML('profile','Mijn kanaal','profile')+navHTML('settings','Instellingen','settings')+'</div><div class="sidebar-foot"><strong>DLC OneFlow</strong>Lokale testversie 1.1<br>One flow. One love. One light.</div>';
+ $('sidebar').innerHTML='<div class="navgroup">'+navHTML('home','Ontdekken','home')+navHTML('flow','Flow clips','flow')+navHTML('watch','Lange video’s','watch')+navHTML('room','Unfiltered Room','room')+navHTML('online','OneFlow online','watch')+'</div><div class="navgroup">'+navHTML('create','Creator Studio','plus')+navHTML('saved','Bewaard','save')+navHTML('following','Volgend','heart')+navHTML('profile','Mijn kanaal','profile')+navHTML('settings','Instellingen','settings')+'</div><div class="sidebar-foot"><strong>DLC OneFlow</strong>Online testversie 1.2<br>One flow. One love. One light.</div>';
  $('mobile-nav').innerHTML=[['home','Ontdek','home'],['flow','Flow','flow'],['create','Maken','plus'],['watch','Video’s','watch'],['profile','Mijn kanaal','profile']].map(([k,n,i])=>'<button class="'+(k==='create'?'create-nav':'')+'" data-route="'+k+'" data-nav="'+k+'">'+I(i)+'<span>'+n+'</span></button>').join('');
  $('search-icon').innerHTML=I('search');$('search-submit').innerHTML=I('chevron');$('theme-button').innerHTML=I('palette');
  updateNav();
 }
-function updateNav(){document.querySelectorAll('[data-nav]').forEach(b=>{const active=b.dataset.nav===activeRoute||b.dataset.nav==='watch'&&activeRoute==='video'||b.dataset.nav==='create'&&activeRoute==='studio';b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});updateOwnAvatars()}
+function updateNav(){document.querySelectorAll('[data-nav]').forEach(b=>{const active=b.dataset.nav===activeRoute||b.dataset.nav==='watch'&&['video','online-video','online'].includes(activeRoute)||b.dataset.nav==='create'&&['studio','online-upload'].includes(activeRoute)||b.dataset.nav==='profile'&&activeRoute==='online-account';b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});updateOwnAvatars()}
 function pageHead(title,subtitle='',action=''){return '<div class="page-head"><div><h1>'+title+'</h1>'+(subtitle?'<p>'+subtitle+'</p>':'')+'</div>'+action+'</div>'}
 function section(title,content,route='',label='Alles bekijken'){return '<section class="section"><div class="section-title"><h2>'+title+'</h2>'+(route?'<button type="button" data-route="'+route+'" class="more">'+label+I('chevron')+'</button>':'')+'</div>'+content+'</section>'}
 function empty(title,body,action=''){return '<div class="empty">'+I('film')+'<h3>'+title+'</h3><p>'+body+'</p>'+action+'</div>'}
@@ -177,15 +204,16 @@ function profile(){
  return pageHead('Mijn kanaal','Je profiel en je videobibliotheek.',iconButton('Instellingen','settings','data-route="settings"','btn outline small'))+'<article class="profile-card">'+avatar(state.profile.name,'big',true)+'<div class="grow"><h2>'+esc(state.profile.name)+'</h2><p>@'+esc(state.profile.handle)+'</p>'+(state.profile.bio?'<p>'+esc(state.profile.bio)+'</p>':'')+'<div class="metric-row"><span><strong>'+mine.length+'</strong> video’s</span><span><strong>'+Object.values(state.following).filter(Boolean).length+'</strong> makers gevolgd</span></div><div class="profile-photo-actions">'+photoButton()+'</div></div></article><div class="actions">'+iconButton('Video plaatsen','upload','data-publish="true"','btn primary')+iconButton('Unfiltered Room','room','data-route="room"','btn outline')+'</div><div class="filters">'+items.map(([id,n])=>'<button type="button" data-profile-tab="'+id+'" class="'+(profileTab===id?'selected':'')+'">'+n+'</button>').join('')+'</div>'+section(items.find(x=>x[0]===profileTab)[1],grid(list))}
 function settings(){return pageHead('Instellingen','Maak DLC OneFlow helemaal van jou.')+'<section class="section" style="margin-top:0"><div class="section-title"><h2>Speciale achtergronden</h2></div><div class="theme-list">'+[['twilight','Twilight'],['bloom','Divine Bloom'],['garden','Light Garden']].map(([k,n])=>'<button type="button" data-set-theme="'+k+'" data-theme="'+k+'" class="theme-card '+(state.theme===k?'active':'')+'" aria-pressed="'+(state.theme===k)+'"><span>'+n+'</span></button>').join('')+'</div></section>'+section('Mijn profiel','<div class="profile-photo-settings">'+avatar(state.profile.name,'big',true)+photoButton()+'</div><form id="profile-form" class="profile-editor"><div><label for="profile-name">Naam</label><input id="profile-name" name="name" maxlength="40" required value="'+esc(state.profile.name)+'"></div><div><label for="profile-handle">Gebruikersnaam</label><input id="profile-handle" name="handle" maxlength="30" required pattern="[a-zA-Z0-9_.-]+" value="'+esc(state.profile.handle)+'"></div><div><label for="profile-bio">Over mij</label><textarea id="profile-bio" name="bio" maxlength="250">'+esc(state.profile.bio)+'</textarea></div><button class="btn primary" type="submit">Profiel bewaren</button></form>')+section('Privacy & opslag','<div class="notice"><strong>DLC OneFlow v1.1</strong><br>Video’s, profielen, reacties en editorprojecten worden lokaal bewaard. Er is nog geen accountserver, openbare upload, berichtendienst of synchronisatie tussen apparaten.</div><div class="actions">'+(Object.values(state.hidden).some(Boolean)?iconButton('Verborgen voorbeelden herstellen','check','data-action="restore-hidden"','btn outline'):'')+iconButton('Mijn video’s','film','data-route="profile"','btn')+'</div>') }
 const routes={home,watch,flow,room,create,studio,saved,following,profile,settings,search:searchPage,video:videoDetail};
-function stopMedia(){if(observer){observer.disconnect();observer=null}v.querySelectorAll('video[data-media]').forEach(el=>{el.pause();el.removeAttribute('src');el.load()})}
+function stopMedia(){if(observer){observer.disconnect();observer=null}v.querySelectorAll('video[data-media],video[data-of-player]').forEach(el=>{el.pause();el.removeAttribute('src');el.load()})}
 function navigate(route,id=''){if(!routes[route])route='home';if(activeRoute==='studio'&&route!=='studio'&&window.OneFlowStudio?.busy?.()&&!confirm('Je video wordt nog gerenderd. Wil je stoppen en de studio verlaten?'))return;
  if(activeRoute==='studio'&&route!=='studio')window.OneFlowStudio?.unmount();
+ if(activeRoute==='online-account'&&route!=='online-account')ofCopyPhoto=null;
  if(activeRoute==='studio'&&route==='studio'&&$('dvsRoot'))return;
  stopMedia();activeRoute=route;activeId=id;filter='Alles';flowIndex=0;
  try{const hash='#'+route+(id?'/'+encodeURIComponent(id):'');if(location.hash!==hash)history.pushState(null,'',hash)}catch(_){}
  render();window.scrollTo({top:0,behavior:'instant'})
 }
-function render(){const stamp=++renderToken;v.innerHTML=(routes[activeRoute]||home)();updateNav();if(!storageOK&&activeRoute==='create')v.insertAdjacentHTML('beforeend','<p class="notice">Lokale opslag is momenteel niet beschikbaar op dit apparaat.</p>');v.querySelectorAll('video[data-media]').forEach(el=>{const p=getPost(el.dataset.media);if(!p)return;el.src=source(p);el.addEventListener('play',()=>{v.querySelectorAll('video[data-media]').forEach(x=>{if(x!==el)x.pause()});markHistory(p.id)})});refreshButtons();if(activeRoute==='flow')mountFlow(stamp);if(activeRoute==='studio')window.OneFlowStudio?.mount($('dvsRoot'))}
+function render(){const stamp=++renderToken;v.innerHTML=(routes[activeRoute]||home)();updateNav();if(!storageOK&&activeRoute==='create')v.insertAdjacentHTML('beforeend','<p class="notice">Lokale opslag is momenteel niet beschikbaar op dit apparaat.</p>');v.querySelectorAll('video[data-media]').forEach(el=>{const p=getPost(el.dataset.media);if(!p)return;el.src=source(p);el.addEventListener('play',()=>{v.querySelectorAll('video[data-media]').forEach(x=>{if(x!==el)x.pause()});markHistory(p.id)})});refreshButtons();if(activeRoute==='flow')mountFlow(stamp);if(activeRoute==='studio')window.OneFlowStudio?.mount($('dvsRoot'));window.OneFlowOnline?.afterRender()}
 function markHistory(id){state.history=[id,...state.history.filter(x=>x!==id)].slice(0,100);persist()}
 function mountFlow(stamp){const sc=$('flow-scroll');if(!sc)return;const slides=[...sc.querySelectorAll('.flow-slide')];const update=()=>{$('flow-count').textContent=(flowIndex+1)+' / '+slides.length;document.querySelectorAll('[data-flow-step]').forEach(b=>b.disabled=Number(b.dataset.flowStep)<0?flowIndex===0:flowIndex===slides.length-1)};const play=(n)=>{if(stamp!==renderToken)return;flowIndex=n;slides.forEach((s,j)=>{const vd=s.querySelector('video');if(j===n)vd.play().catch(()=>{});else vd.pause()});update()};
  if('IntersectionObserver' in window){observer=new IntersectionObserver(entries=>{const current=entries.filter(e=>e.isIntersecting&&e.intersectionRatio>=.60).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];if(current)play(Number(current.target.dataset.flowIndex))},{root:sc,threshold:[.6,.8]});slides.forEach(x=>observer.observe(x))}else{play(0)}update();
@@ -251,13 +279,417 @@ document.addEventListener('submit',e=>{const f=e.target;if(f.matches('[data-comm
  else if(f.id==='profile-form'){e.preventDefault();state.profile={...state.profile,name:f.elements.name.value.trim().slice(0,40)||'DLC1111',handle:f.elements.handle.value.trim().replace(/[^a-zA-Z0-9_.-]/g,'').slice(0,30)||'dlc1111',bio:f.elements.bio.value.trim().slice(0,250)};persist();updateNav();toast('Profiel bewaard.')}});
 function routeFromHash(){let [r,id]=location.hash.slice(1).split('/');if(!routes[r])r='home';try{id=decodeURIComponent(id||'')}catch(_){id=''}return [r,id]}
 window.addEventListener('popstate',()=>{const [r,id]=routeFromHash();navigate(r,id)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)v.querySelectorAll('video[data-media]').forEach(x=>x.pause())});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)v.querySelectorAll('video[data-media],video[data-of-player]').forEach(x=>x.pause())});
 window.addEventListener('pagehide',()=>{stopMedia();if(activeRoute==='studio')window.OneFlowStudio?.unmount();for(const id of urls.keys())removeURL(id)});
 window.addEventListener('pageshow',e=>{if(e.persisted){render()}});
 window.OneFlow={openPublisher,downloadBlob};
 window.OneFlowLogic={normalizeState,timeLabel,validateMedia,categoryList:CATEGORIES,initial,initials};
-async function init(){setTheme(state.theme);setupNav();try{mine=(await dbAll()).filter(p=>p&&p.id&&p.blob instanceof Blob);storageOK=true}catch(e){console.warn('OneFlow storage',e)}const [r,id]=routeFromHash();activeRoute=r;activeId=id;render()}
+async function init(){setTheme(state.theme);setupNav();try{mine=(await dbAll()).filter(p=>p&&p.id&&p.blob instanceof Blob);storageOK=true}catch(e){console.warn('OneFlow storage',e)}const [r,id]=routeFromHash();activeRoute=r;activeId=id;render();window.OneFlowOnline?.boot()}
 window.addEventListener('DOMContentLoaded',init,{once:true});
+
+/* DLC OneFlow 1.2: opt-in online community. Local media stays local. */
+const OF_URL='https://mdcgvolsiqtpsfildlvm.supabase.co';
+const OF_KEY='sb_publishable_i1Nt5_8ssFzijkx0sfJg0g_QCyapbau';
+const OF_BUCKET='oneflow-videos', OF_LIMIT=20971520;
+const of={client:null,ready:false,loading:false,error:'',user:null,role:null,profile:null,list:[],seen:false,updated:0,busy:false,own:[],likes:new Set(),saved:new Set(),follows:new Set(),details:new Map(),draft:null,filter:'all',query:'',mode:'all',reports:[],reportsReady:false,reportLoading:false};
+const ofVideoFields='id,owner_id,title,description,category,format,room,duration,cover,path,status,created_at,oneflow_profiles(id,name,handle,bio,photo)';
+const ofId=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
+const ofOnlineRoute=()=>activeRoute.startsWith('online');
+const ofCanWrite=()=>!!(of.ready&&of.user&&of.role&&of.profile);
+const ofButton=(label,icon,action,cls='btn',id='')=>iconButton(label,icon,'data-of-action="'+esc(action)+'"'+(id?' data-of-id="'+esc(id)+'"':''),cls);
+const ofRoute=(label,icon,route,cls='btn')=>iconButton(label,icon,'data-route="'+route+'"',cls);
+const ofMsg=e=>String(e?.message||e||'Onbekende fout').slice(0,240);
+const ofResult=r=>{if(r.error)throw Error(r.error.message||'Serverfout');return r.data};
+const ofImg=s=>typeof s==='string'&&s.length<=60000&&validPhoto(s)?s:'';
+const ofMaker=p=>p?.oneflow_profiles||{};
+const ofAvatar=p=>'<span class="avatar">'+avatarContent(p?.name||'Maker',ofImg(p?.photo))+'</span>';
+const ofStatus=s=>({pending:'Upload in afwachting',published:'Openbaar',hidden:'Verborgen',deleting:'Verwijdering onderbroken'}[s]||'Onbekend');
+function ofNotice(){return '<div class="notice"><strong>Gratis online testversie.</strong> Online uploads zijn openbaar. Maximaal 20 MB per video, 6 per account en 30 in totaal. Alleen goedgekeurde accounts kunnen plaatsen en reageren.</div>'}
+function ofState(){return of.error?'<p class="notice">Online niet beschikbaar: '+esc(of.error)+' '+ofButton('Opnieuw verbinden','watch','retry','btn outline small')+'</p>':!of.ready||!of.seen?'<p class="notice">Online omgeving laden…</p>':''}
+async function ofSdk(){
+ if(window.supabase?.createClient)return window.supabase;
+ return new Promise((resolve,reject)=>{
+  const el=document.createElement('script');let settled=false;
+  const finish=(err)=>{if(settled)return;settled=true;clearTimeout(timer);if(err){el.remove();reject(err)}else resolve(window.supabase)};
+  const timer=setTimeout(()=>finish(Error('Verbinding duurt te lang. Controleer internet.')),15000);
+  el.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';el.async=true;
+  el.onload=()=>window.supabase?.createClient?finish():finish(Error('Online bibliotheek niet geladen'));
+  el.onerror=()=>finish(Error('Online bibliotheek kan niet worden geladen'));
+  document.head.append(el);
+ });
+}
+let ofBootPromise=null,ofSessionVersion=0,ofListPromise=null;
+function ofRefreshUI(){
+ if(['home','flow','watch','room','profile','online','online-account','online-saved','online-following','online-moderation'].includes(activeRoute)&&!of.busy){
+  if(activeRoute==='flow'&&v.querySelectorAll('video[data-media]').length)return;
+  if(activeRoute==='online-account'&&document.activeElement?.matches?.('input,textarea,select'))return; // don't interrupt local playback
+  render();
+ }
+}
+async function ofBoot(){
+ if(ofBootPromise)return ofBootPromise;
+ ofBootPromise=(async()=>{
+  of.error='';of.loading=true;ofRefreshUI();
+  try{
+   if(!of.client){
+    const sdk=await ofSdk();
+    of.client=sdk.createClient(OF_URL,OF_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'DLC.OneFlow.online.auth.v1'}});
+    of.client.auth.onAuthStateChange((event,session)=>{
+     if(event==='TOKEN_REFRESHED'||event==='INITIAL_SESSION'||of.busy)return;
+     if((session?.user?.id||null)!==(of.user?.id||null))setTimeout(()=>ofSession(session).catch(e=>{of.error=ofMsg(e);ofRefreshUI()}),0);
+    });
+   }
+   const session=ofResult(await of.client.auth.getSession())?.session;
+   of.ready=true;await ofSession(session);await ofLoadList(true);
+  }catch(e){of.error=ofMsg(e);of.ready=false}
+  finally{of.loading=false;ofBootPromise=null;ofRefreshUI();if(activeRoute==='online-video')ofLoadDetail(activeId,true)}
+ })();
+ return ofBootPromise;
+}
+async function ofSession(session){
+ const version=++ofSessionVersion;
+ const next=session?.user||null;of.user=next;of.role=null;of.profile=null;of.own=[];of.likes=new Set();of.saved=new Set();of.follows=new Set();of.details.clear();of.reports=[];of.reportsReady=false;
+ if(next){
+  const role=ofResult(await of.client.rpc('oneflow_role'));
+  if(version!==ofSessionVersion)return;
+  of.role=role||null;
+  if(of.role){
+   const [profile,own,likes,saves,follows]=await Promise.all([
+    of.client.from('oneflow_profiles').select('*').eq('id',next.id).maybeSingle(),
+    of.client.from('oneflow_videos').select(ofVideoFields).eq('owner_id',next.id).order('created_at',{ascending:false}),
+    of.client.from('oneflow_likes').select('video_id').eq('user_id',next.id),
+    of.client.from('oneflow_saved').select('video_id').eq('user_id',next.id),
+    of.client.from('oneflow_follows').select('maker_id').eq('user_id',next.id)
+   ]);
+   if(version!==ofSessionVersion)return;
+   of.profile=ofResult(profile);of.own=ofResult(own)||[];of.likes=new Set((ofResult(likes)||[]).map(x=>x.video_id));of.saved=new Set((ofResult(saves)||[]).map(x=>x.video_id));of.follows=new Set((ofResult(follows)||[]).map(x=>x.maker_id));
+  }
+ }
+ if(version===ofSessionVersion){ofRefreshUI();if(activeRoute==='online-video')ofLoadDetail(activeId,true)}
+}
+async function ofLoadList(force=false){
+ if(!of.client||!of.ready)return;
+ if(ofListPromise)return ofListPromise;
+ if(!force&&of.seen&&Date.now()-of.updated<60000)return;
+ ofListPromise=(async()=>{
+  try{
+   of.list=ofResult(await of.client.from('oneflow_videos').select(ofVideoFields).eq('status','published').order('created_at',{ascending:false}).limit(30))||[];
+   of.seen=true;of.updated=Date.now();of.error='';
+  }catch(e){of.error=ofMsg(e)}
+  finally{ofListPromise=null;ofRefreshUI()}
+ })();return ofListPromise
+}
+async function ofLoadOwn(){
+ if(!of.user||!of.role)return;
+ const user=of.user.id,version=ofSessionVersion;
+ const rows=ofResult(await of.client.from('oneflow_videos').select(ofVideoFields).eq('owner_id',user).order('created_at',{ascending:false}))||[];
+ if(version===ofSessionVersion)of.own=rows;
+}
+function ofCard(p){
+ const cover=ofImg(p.cover),maker=ofMaker(p);
+ return '<article class="video-card of-card"><button type="button" class="thumb" data-of-action="open" data-of-id="'+esc(p.id)+'" aria-label="Bekijk '+esc(p.title)+'">'+(cover?'<img loading="lazy" src="'+esc(cover)+'" alt="">':'<span class="thumb-fallback">'+I('film')+'</span>')+'<span class="play-mark">'+I('play')+'</span><span class="kind">'+(p.format==='short'?'Flow clip':p.room?'Room':'Video')+'</span><span class="duration">'+timeLabel(p.duration)+'</span></button><div class="card-meta">'+ofAvatar(maker)+'<div class="grow"><h3>'+esc(p.title)+'</h3><p>'+esc(maker.name||'Maker')+' · '+esc(new Date(p.created_at).toLocaleDateString('nl-NL',{day:'numeric',month:'short'}))+'</p></div></div></article>'
+}
+function ofGrid(rows,short=false){return rows.length?'<div class="grid '+(short?'clip-grid':'')+'">'+rows.map(ofCard).join('')+'</div>':empty('Nog geen online video’s','De eerste geplaatste video verschijnt hier.',ofRoute('Online plaatsen','upload','online-upload','btn primary'))}
+function ofHome(){
+ return '<section class="section of-online"><div class="section-title"><h2>OneFlow online</h2>'+ofRoute('Bekijk alles','chevron','online','btn outline small')+'</div><div class="actions">'+ofRoute(of.user?'Online kanaal':'Inloggen','profile','online-account','btn outline small')+ofRoute('Online plaatsen','upload','online-upload','btn primary small')+'</div>'+ofState()+(of.seen?(of.list.length?ofGrid(of.list.slice(0,6)):'<p class="notice">Nog geen openbare video’s. Plaats de eerste video!</p>'):'')+'</section>'
+}
+function ofLocalExplore(mode){
+ const rows=of.list.filter(p=>mode==='room'?p.room:p.format===mode);
+ return '<section class="section of-online"><div class="section-title"><h2>Online '+(mode==='short'?'Flow clips':mode==='long'?'video’s':'Room')+'</h2>'+ofButton('Meer','chevron','mode-'+mode,'btn outline small')+'</div>'+ofState()+(of.seen?(rows.length?ofGrid(rows.slice(0,4),mode==='short'):'<p class="mini">Nog geen openbare uploads.</p>'):'')+'</section>'
+}
+function ofListPage(){
+ const modes=[['all','Alles'],['short','Flow clips'],['long','Lange video’s'],['room','Unfiltered Room']];
+ let rows=of.list.filter(p=>of.mode==='all'||(of.mode==='room'?p.room:p.format===of.mode));
+ if(of.filter!=='all')rows=rows.filter(p=>p.category===of.filter);
+ if(of.query)rows=rows.filter(p=>[p.title,p.description,p.category,ofMaker(p).name,ofMaker(p).handle].join(' ').toLowerCase().includes(of.query.toLowerCase()));
+ return pageHead('OneFlow online','Ontdek openbare creaties.',ofRoute(of.user?'Mijn online kanaal':'Inloggen','profile','online-account','btn outline small'))+
+ '<div class="actions">'+ofRoute('Online plaatsen','upload','online-upload','btn primary')+ofButton('Vernieuwen','watch','refresh','btn outline')+'</div>'+
+ '<div class="filters">'+modes.map(([k,n])=>'<button type="button" data-of-action="mode-'+k+'" class="'+(of.mode===k?'selected':'')+'">'+n+'</button>').join('')+'</div>'+
+ '<form class="of-form" id="of-search"><label>Zoek online<input name="query" value="'+esc(of.query)+'" placeholder="Zoek video’s of makers" maxlength="100"></label><label>Categorie<select name="category"><option value="all">Alle categorieën</option>'+CATEGORIES.slice(1).map(c=>'<option '+(of.filter===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select></label><button class="btn outline" type="submit">Zoeken</button></form>'+
+ ofState()+(of.seen?ofGrid(rows,of.mode==='short'):'')+ofNotice();
+}
+function ofOwnList(){
+ return of.own.length?'<div class="of-own-list">'+of.own.map(p=>'<article class="of-own"><div class="grow"><strong>'+esc(p.title)+'</strong><p class="mini">'+ofStatus(p.status)+' · '+timeLabel(p.duration)+'</p></div><div class="actions">'+(p.status==='published'?ofButton('Open','watch','open','btn outline small',p.id):p.status==='pending'?ofButton('Afronden','upload','finish','btn outline small',p.id):'')+ofButton('Verwijder','trash','delete','btn danger small',p.id)+'</div></article>').join('')+'</div>':'<p class="notice">Nog geen online uploads.</p>'
+}
+function ofAccount(){
+ const heading=pageHead('Mijn online kanaal','Je openbare profiel en video’s.',ofRoute('Online feed','back','online','btn outline small'));
+ if(!of.ready)return heading+ofState();
+ if(!of.user)return heading+'<section class="of-panel"><h2>Inloggen</h2><p>Voorlopig kunnen alleen goedgekeurde testaccounts plaatsen. Kijken kan zonder account.</p><form id="of-login" class="of-form"><label>E-mailadres<input type="email" name="email" required autocomplete="email"></label><label>Wachtwoord<input type="password" name="password" required autocomplete="current-password"></label><button class="btn primary" type="submit">Inloggen</button><p class="mini" id="of-status" role="status"></p></form></section>'+ofNotice();
+ const signOut=ofButton('Uitloggen','back','logout','btn outline small');
+ if(!of.role)return heading+'<div class="notice">Je bent ingelogd, maar je account is nog niet goedgekeurd. Neem contact op met DLC OneFlow.</div><div class="actions">'+ofButton('Status vernieuwen','watch','refresh-session','btn outline')+signOut+'</div>';
+ const p=of.profile||{name:'',handle:'',bio:'',photo:''};
+ return heading+'<section class="of-panel"><div class="watch-meta">'+ofAvatar(p)+'<div class="grow"><strong>'+esc(p.name||'Nieuw online profiel')+'</strong><p class="mini">'+(of.role==='moderator'?'Beheerder':'Goedgekeurde maker')+'</p></div>'+signOut+'</div><form id="of-profile" class="of-form"><p class="mini">Naam, gebruikersnaam, bio en profielfoto zijn openbaar. Je e-mailadres blijft privé.</p><label>Naam<input name="name" maxlength="40" required value="'+esc(p.name)+'"></label><label>Gebruikersnaam<input name="handle" maxlength="30" pattern="[a-zA-Z0-9_.-]+" required value="'+esc(p.handle)+'"></label><label>Bio<textarea name="bio" maxlength="250">'+esc(p.bio)+'</textarea></label><label>Profielfoto kiezen<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><label class="of-check"><input name="removePhoto" type="checkbox"> Online foto verwijderen</label><div class="actions">'+ofButton('Gebruik lokaal profiel','profile','copy-profile','btn outline small')+'<button type="submit" class="btn primary">Online profiel bewaren</button></div><p id="of-status" class="mini" role="status"></p></form></section>'+
+ (of.profile?'<div class="actions">'+ofRoute('Online video plaatsen','upload','online-upload','btn primary')+ofRoute('Online bewaard','save','online-saved','btn outline')+ofRoute('Volgende makers','heart','online-following','btn outline')+(of.role==='moderator'?ofRoute('Meldingen beheren','flag','online-moderation','btn outline'):'')+'</div>'+section('Mijn online uploads · '+of.own.length+' / 6',ofOwnList()):'<p class="notice">Bewaar eerst je online profiel om te kunnen plaatsen.</p>')+ofNotice()
+}
+let ofCopyPhoto=null;
+async function ofSmallData(data,maxSize=240){
+ if(!data)return '';
+ return new Promise((resolve,reject)=>{
+  const im=new Image();
+  im.onload=()=>{
+   try{const c=document.createElement('canvas'),s=Math.min(1,maxSize/Math.max(im.naturalWidth||im.width,im.naturalHeight||im.height));c.width=Math.max(1,Math.round((im.naturalWidth||im.width)*s));c.height=Math.max(1,Math.round((im.naturalHeight||im.height)*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);let result=c.toDataURL('image/jpeg',.72);if(!ofImg(result))result=c.toDataURL('image/jpeg',.5);if(!ofImg(result))throw Error('Afbeelding is nog te groot');resolve(result)}
+   catch(e){reject(e)}
+  };im.onerror=()=>reject(Error('Afbeelding kan niet worden geopend'));im.src=data;
+ })
+}
+function ofUpload(){
+ const heading=pageHead('Video online plaatsen','Publiceer jouw creatie voor iedereen.',ofRoute('Terug','back','online-account','btn outline small'));
+ if(!ofCanWrite())return heading+ofState()+'<p class="notice">Log in met een goedgekeurd account en bewaar eerst je online profiel.</p>'+ofRoute('Mijn online kanaal','profile','online-account','btn primary');
+ const d=of.draft||{};
+ return heading+'<section class="of-panel"><form id="of-upload" class="of-form"><label>Videobestand (MP4 of WebM)<input name="video" type="file" accept="video/mp4,video/webm"></label>'+
+ (mine.length?'<label>Of kies een video uit je lokale bibliotheek<select name="local"><option value="">Geen lokale video gekozen</option>'+mine.map(p=>'<option value="'+esc(p.id)+'" '+(d.id===p.id?'selected':'')+'>'+esc(p.title)+'</option>').join('')+'</select></label>':'')+
+ (d.blob?'<p class="notice">Geselecteerd: '+esc(d.title||d.name||'Video')+' · '+(d.blob.size/1048576).toFixed(1)+' MB</p>':'')+
+ '<label>Titel<input name="title" maxlength="100" required value="'+esc(d.title||'')+'"></label><label>Beschrijving<textarea name="description" maxlength="2000">'+esc(d.description||'')+'</textarea></label><label>Categorie<select name="category">'+CATEGORIES.slice(1).map(c=>'<option '+(d.category===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select></label><label>Type<select name="format"><option value="short" '+(d.format==='short'?'selected':'')+'>Flow clip (max. 3 min)</option><option value="long" '+(d.format!=='short'?'selected':'')+'>Lange video (max. 30 min)</option></select></label><label class="of-check"><input name="room" type="checkbox" '+(d.room?'checked':'')+'> Ook in Unfiltered Room</label><label>Omslag (optioneel)<input name="cover" type="file" accept="image/jpeg,image/png,image/webp"></label><label class="of-check"><input name="consent" type="checkbox" required> Ik mag deze video openbaar delen en heb toestemming voor beeld en geluid.</label><button class="btn primary" type="submit" '+(of.busy?'disabled':'')+'>Openbaar plaatsen</button><p id="of-status" class="mini" role="status" aria-live="polite"></p></form></section>'+ofNotice()
+}
+function ofVideoMime(blob,name=''){
+ const type=String(blob?.type||'').split(';')[0].toLowerCase();
+ if(type==='video/mp4'||type==='video/webm')return type;
+ if(!type||type==='application/octet-stream')return /\.mp4$/i.test(name)?'video/mp4':/\.webm$/i.test(name)?'video/webm':'';
+ return '';
+}
+async function ofUploadVideo(f,setStatus){
+ if(!ofCanWrite())throw Error('Log in met een goedgekeurd account.');
+ const m=f.elements,local=m.local?.value?getPost(m.local.value):null;
+ const source=m.video.files[0]||local?.blob||of.draft?.blob;
+ const title=m.title.value.trim(),description=m.description.value.trim(),category=m.category.value,format=m.format.value,room=m.room.checked;
+ const customCover=m.cover.files[0],fileName=m.video.files[0]?.name||local?.name||of.draft?.name||'';
+ if(!m.consent.checked)throw Error('Bevestig dat je de video openbaar mag delen.');
+ if(!(source instanceof Blob)||source.size<1||source.size>OF_LIMIT)throw Error('Kies een video van maximaal 20 MB.');
+ const mime=ofVideoMime(source,fileName);if(!mime)throw Error('Alleen MP4 en WebM worden ondersteund.');
+ if(!title)throw Error('Geef je video een titel.');
+ const blob=source.type===mime?source:source.slice(0,source.size,mime);
+ setStatus('Video en omslag controleren…');
+ const info=await readMedia(blob),duration=Math.max(1,Math.ceil(info.duration));
+ if(duration>(format==='short'?180:1800))throw Error(format==='short'?'Een Flow clip mag maximaal 3 minuten duren.':'De maximale videolengte is 30 minuten.');
+ let cover='';
+ try{cover=await ofSmallData(customCover?await readCover(customCover):local?.cover||of.draft?.cover||info.cover,240)}catch(e){if(customCover)throw e}
+ let row=null;
+ try{
+  setStatus('Uploadruimte reserveren…');
+  row=ofResult(await of.client.rpc('oneflow_reserve',{p_title:title,p_description:description,p_category:category,p_format:format,p_room:!!room,p_duration:duration,p_cover:cover,p_extension:mime==='video/webm'?'webm':'mp4'}));
+  if(Array.isArray(row))row=row[0];
+  if(!row?.id||!row?.path)throw Error('Reservering niet ontvangen');
+  setStatus('Video uploaden… houd deze pagina open.');
+  ofResult(await of.client.storage.from(OF_BUCKET).upload(row.path,blob,{contentType:mime,upsert:false,cacheControl:'60'}));
+  setStatus('Video openbaar maken…');
+  ofResult(await of.client.rpc('oneflow_publish',{p_id:row.id}));
+ }catch(e){
+  if(row?.id){
+   try{await ofLoadOwn()}catch(_){}
+   throw Error(ofMsg(e)+' — controleer Mijn online kanaal. Rond de upload af of verwijder de reservering.');
+  }
+  throw e;
+ }
+ of.draft=null;await Promise.allSettled([ofLoadOwn(),ofLoadList(true)]);of.details.delete(row.id);navigate('online-video',row.id);toast('Je video staat nu online!');
+}
+function ofDetailPage(){
+ if(!ofId(activeId))return pageHead('Video niet beschikbaar')+ofRoute('Online feed','back','online','btn primary');
+ const d=of.details.get(activeId),p=d?.video;
+ if(!d||d.loading)return pageHead('Online video')+ofRoute('Terug','back','online','btn outline small')+'<p class="notice">Video laden…</p>'+ofState();
+ if(d.error||!p)return pageHead('Video niet beschikbaar')+'<p class="notice">'+esc(d.error||'Deze video is niet openbaar beschikbaar.')+'</p>'+ofButton('Opnieuw proberen','watch','detail-retry','btn outline',activeId)+ofRoute('Online feed','back','online','btn primary');
+ const maker=ofMaker(p),own=of.user?.id===p.owner_id,mod=of.role==='moderator',can=ofCanWrite()&&p.status==='published',img=ofImg(p.cover);
+ return '<div class="actions">'+ofRoute('Terug naar online','back','online','btn outline small')+'</div><article class="of-detail"><div class="of-video-holder">'+(img?'<img src="'+esc(img)+'" alt="" class="of-poster">':'<div class="thumb-fallback">'+I('film')+'</div>')+ofButton('Video afspelen','play','play','btn primary of-play',p.id)+'</div><h1 class="watch-title">'+esc(p.title)+'</h1><p class="mini">'+esc(p.category)+' · '+timeLabel(p.duration)+(p.room?' · Unfiltered Room':'')+' · '+ofStatus(p.status)+'</p><div class="watch-meta">'+ofAvatar(maker)+'<div class="grow"><strong>'+esc(maker.name||'Maker')+'</strong><p class="mini">@'+esc(maker.handle||'')+'</p></div>'+(!own&&can?ofButton(of.follows.has(p.owner_id)?'Volgend ✓':'Volg maker','profile','follow','btn small '+(of.follows.has(p.owner_id)?'active':''),p.id):'')+'</div>'+
+ '<div class="actions">'+(p.status==='published'?ofButton(of.likes.has(p.id)?'Leuk ✓':'Leuk','heart','like','btn '+(of.likes.has(p.id)?'active':''),p.id)+ofButton(of.saved.has(p.id)?'Bewaard ✓':'Bewaar','save','save','btn '+(of.saved.has(p.id)?'active':''),p.id)+ofButton('Delen','share','share','btn',p.id):'')+'</div><div class="desc">'+esc(p.description||'Geen beschrijving.')+'</div>'+
+ '<div class="actions">'+(own&&p.status==='published'?ofButton('Bewerk','edit','edit','btn small',p.id):'')+((own||mod)?ofButton('Verwijder','trash','delete','btn danger small',p.id):'')+(mod&&p.status==='published'?ofButton('Verberg video','flag','hide','btn outline small',p.id):'')+(!own&&p.status==='published'?ofButton('Melden','flag','report','btn outline small',p.id):'')+'</div>'+
+ '<section class="comments" id="of-comments">'+ofComments(d)+'</section></article>'
+}
+function ofComments(d){
+ const p=d.video,rows=d.comments||[];
+ return '<h2>Reacties ('+rows.length+')</h2>'+(ofCanWrite()&&p.status==='published'?'<form id="of-comment" class="comment-form" data-of-video="'+esc(p.id)+'"><input name="body" maxlength="500" required placeholder="Schrijf een reactie…" aria-label="Schrijf een reactie"><button type="submit" class="btn primary">Plaats</button></form>':ofRoute('Inloggen om te reageren','profile','online-account','btn outline small'))+
+ (d.commentError?'<p class="notice">'+esc(d.commentError)+'</p>':'')+rows.map(c=>'<article class="of-comment"><div class="watch-meta">'+ofAvatar(c.oneflow_profiles)+'<div class="grow"><strong>'+esc(c.oneflow_profiles?.name||'Maker')+'</strong><p class="mini">'+esc(new Date(c.created_at).toLocaleDateString('nl-NL'))+'</p></div>'+((of.user?.id===c.author_id||of.role==='moderator')?ofButton('Verwijder','trash','delete-comment','btn outline small',c.id):'')+'</div><p>'+esc(c.body)+'</p></article>').join('')+(rows.length?'':'<p class="mini">Nog geen reacties.</p>')
+}
+let ofDetailPending=new Map();
+async function ofLoadDetail(id,force=false){
+ if(!of.ready||!ofId(id)||ofDetailPending.has(id))return;
+ if(!force&&of.details.has(id))return;
+ const ver=ofSessionVersion;
+ const promise=(async()=>{
+  of.details.set(id,{loading:true});
+  if(activeRoute==='online-video'&&activeId===id)render();
+  try{
+   const video=ofResult(await of.client.from('oneflow_videos').select(ofVideoFields).eq('id',id).maybeSingle());
+   let comments=[],commentError='';
+   if(video){try{comments=ofResult(await of.client.from('oneflow_comments').select('id,author_id,body,created_at,oneflow_profiles(id,name,photo)').eq('video_id',id).order('created_at',{ascending:true}).limit(500))||[]}catch(e){commentError=ofMsg(e)}}
+   if(ver===ofSessionVersion)of.details.set(id,{video,comments,commentError});
+  }catch(e){if(ver===ofSessionVersion)of.details.set(id,{error:ofMsg(e)})}
+  finally{ofDetailPending.delete(id);if(activeRoute==='online-video'&&activeId===id){if(!of.details.has(id))ofLoadDetail(id);else render()}}
+ })();
+ ofDetailPending.set(id,promise);return promise;
+}
+function ofModeration(){
+ const heading=pageHead('Meldingen beheren','Bekijk meldingen en beoordeel de video.',ofRoute('Terug','back','online-account','btn outline small'));
+ if(of.role!=='moderator')return heading+'<p class="notice">Alleen beheerders.</p>';
+ return heading+ofButton('Vernieuwen','watch','reports','btn outline')+(of.reportsReady?(of.reports.length?of.reports.map(r=>'<article class="of-panel"><p><strong>'+esc(r.oneflow_videos?.title||'Video')+'</strong></p><p>'+esc(r.reason)+'</p>'+ofButton('Bekijk video','watch','open','btn outline small',r.video_id)+'</article>').join(''):'<p class="notice">Geen meldingen.</p>'):'<p class="notice">Meldingen laden…</p>')
+}
+async function ofLoadReports(){
+ if(!of.ready||of.role!=='moderator'||of.reportLoading)return;
+ of.reportLoading=true;
+ try{of.reports=ofResult(await of.client.from('oneflow_reports').select('video_id,reason,created_at,oneflow_videos(title)').order('created_at',{ascending:false}).limit(100))||[];of.reportsReady=true}
+ catch(e){toast(ofMsg(e));of.reportsReady=true}
+ finally{of.reportLoading=false;if(activeRoute==='online-moderation')render()}
+}
+function ofCollection(mode){
+ const title=mode==='saved'?'Online bewaard':'Gevolgde makers';
+ if(!of.user)return pageHead(title)+ofRoute('Inloggen','profile','online-account','btn primary');
+ return pageHead(title,'Jouw online videobibliotheek.',ofRoute('Terug','back','online-account','btn outline small'))+ofState()+ofGrid(of.list.filter(p=>mode==='saved'?of.saved.has(p.id):of.follows.has(p.owner_id)))
+}
+function ofOnRender(){
+ if(!of.ready)return;
+ if(activeRoute==='online-video'&&ofId(activeId)&&!of.details.has(activeId))queueMicrotask(()=>ofLoadDetail(activeId));
+ if(activeRoute==='online-moderation'&&of.role==='moderator'&&!of.reportsReady)queueMicrotask(ofLoadReports);
+ if(activeRoute==='online'&&(!of.seen||Date.now()-of.updated>60000)&&!ofListPromise&&!of.error)queueMicrotask(()=>ofLoadList());
+}
+async function ofToggle(kind,p){
+ if(!ofCanWrite()){navigate('online-account');return}
+ if(!p||p.status!=='published')throw Error('Video niet beschikbaar');
+ const conf={like:['oneflow_likes','video_id',p.id,of.likes],save:['oneflow_saved','video_id',p.id,of.saved],follow:['oneflow_follows','maker_id',p.owner_id,of.follows]}[kind], [table,col,id,set]=conf,u=of.user.id;
+ if(set.has(id)){ofResult(await of.client.from(table).delete().eq('user_id',u).eq(col,id));set.delete(id)}
+ else {ofResult(await of.client.from(table).insert({user_id:u,[col]:id}));set.add(id)}
+ const btn=v.querySelector('[data-of-action="'+kind+'"][data-of-id="'+p.id+'"]');
+ if(btn){const yes=set.has(id);btn.classList.toggle('active',yes);btn.innerHTML=I(kind==='like'?'heart':kind==='save'?'save':'profile')+'<span>'+ (kind==='like'?(yes?'Leuk ✓':'Leuk'):kind==='save'?(yes?'Bewaard ✓':'Bewaar'):(yes?'Volgend ✓':'Volg maker'))+'</span>'}
+}
+async function ofDelete(id){
+ if(!ofCanWrite())throw Error('Geen toegang');
+ if(!confirm('Deze online video definitief verwijderen? Je lokale kopie blijft behouden.'))return;
+ const path=ofResult(await of.client.rpc('oneflow_begin_delete',{p_id:id}));
+ ofResult(await of.client.storage.from(OF_BUCKET).remove([path]));
+ ofResult(await of.client.rpc('oneflow_finish_delete',{p_id:id}));
+ of.details.delete(id);await Promise.allSettled([ofLoadOwn(),ofLoadList(true)]);navigate('online-account');toast('Online video verwijderd.');
+}
+async function ofShare(p){
+ const url='https://dlc-oneflow.github.io/#online-video/'+p.id;
+ if(navigator.share){try{await navigator.share({title:p.title,url});return}catch(e){if(e.name==='AbortError')return}}
+ try{await navigator.clipboard.writeText(url);toast('Link gekopieerd.')}catch(_){prompt('Kopieer deze openbare videolink:',url)}
+}
+async function ofPlay(p,b){
+ if(!p)return;
+ b.disabled=true;
+ try{
+  const {signedUrl}=ofResult(await of.client.storage.from(OF_BUCKET).createSignedUrl(p.path,900));
+  const parsed=new URL(signedUrl);
+  if(parsed.origin!==OF_URL)throw Error('Ongeldige afspeellink');
+  if(activeRoute!=='online-video'||activeId!==p.id||!b.isConnected)return;
+  const holder=b.closest('.of-video-holder');
+  const player=document.createElement('video');player.className='player '+(p.format==='short'?'vertical':'');player.controls=true;player.playsInline=true;player.preload='none';player.setAttribute('data-of-player','');
+  const poster=ofImg(p.cover);if(poster)player.poster=poster;
+  player.src=signedUrl;holder.replaceChildren(player);player.addEventListener('error',()=>toast('Video afspelen mislukt. Open de video opnieuw.'));
+  player.play().catch(()=>toast('Druk op Play in de videospeler.'));
+ }finally{b.disabled=false}
+}
+function ofSetStatus(msg){const el=$('of-status');if(el)el.textContent=msg;else if(msg)toast(msg)}
+async function ofAction(a,id,b){
+ if(a.startsWith('mode-')){of.mode=a.slice(5);of.query='';of.filter='all';navigate('online');return}
+ if(a==='search-online'){of.query=searchQuery||'';of.mode='all';of.filter='all';navigate('online');return}
+ if(a==='open'){if(ofId(id)){of.details.delete(id);navigate('online-video',id)}return}
+ if(a==='local-upload'){const p=getPost(id);if(p&&!p.demo){of.draft=p;navigate('online-upload')}return}
+ if(a==='retry'){await ofBoot();return}
+ if(a==='refresh'){await ofLoadList(true);return}
+ if(a==='detail-retry'){await ofLoadDetail(id,true);return}
+ if(a==='reports'){await ofLoadReports();return}
+ if(a==='refresh-session'){await ofSession(ofResult(await of.client.auth.getSession())?.session);return}
+ if(a==='copy-profile'){
+  const f=$('of-profile');if(f){f.elements.name.value=state.profile.name;f.elements.handle.value=state.profile.handle.toLowerCase();f.elements.bio.value=state.profile.bio;ofCopyPhoto=state.profile.photo||null;f.elements.removePhoto.checked=false;ofSetStatus('Lokale gegevens ingevuld. Druk op bewaren om ze openbaar te maken.')}return;
+ }
+ if(!of.ready||!of.client)throw Error('Online verbinding is nog niet klaar');
+ if(a==='logout'){ofResult(await of.client.auth.signOut());ofCopyPhoto=null;of.draft=null;await ofSession(null);navigate('online-account');return}
+ const p=of.details.get(id)?.video||of.own.find(x=>x.id===id)||of.list.find(x=>x.id===id);
+ if(a==='play'){await ofPlay(p,b);return}
+ if(a==='share'){if(p)await ofShare(p);return}
+ if(!ofCanWrite()){navigate('online-account');return}
+ if(['like','save','follow'].includes(a)){await ofToggle(a,p);return}
+ if(a==='delete'){await ofDelete(id);return}
+ if(a==='finish'){
+  ofResult(await of.client.rpc('oneflow_publish',{p_id:id}));await Promise.allSettled([ofLoadOwn(),ofLoadList(true)]);of.details.delete(id);navigate('online-video',id);toast('Video openbaar gemaakt.');return
+ }
+ if(a==='hide'){
+  if(!confirm('Deze video verbergen voor bezoekers?'))return;
+  ofResult(await of.client.rpc('oneflow_hide',{p_id:id}));of.details.delete(id);await Promise.allSettled([ofLoadOwn(),ofLoadList(true)]);navigate('online');toast('Video verborgen.');return
+ }
+ if(a==='report'){
+  const reason=prompt('Waarom wil je deze video melden? (max. 500 tekens)');if(!reason?.trim())return;
+  ofResult(await of.client.from('oneflow_reports').insert({video_id:id,reporter_id:of.user.id,reason:reason.trim().slice(0,500)}));toast('Melding verzonden.');return
+ }
+ if(a==='edit'&&p){
+  const title=prompt('Titel',p.title);if(title===null||!title.trim())return;
+  const description=prompt('Beschrijving',p.description||'');if(description===null)return;
+  ofResult(await of.client.rpc('oneflow_edit',{p_id:id,p_title:title.trim().slice(0,100),p_description:description.slice(0,2000)}));await Promise.allSettled([ofLoadOwn(),ofLoadList(true)]);await ofLoadDetail(id,true);toast('Video aangepast.');return
+ }
+ if(a==='delete-comment'){
+  if(!confirm('Deze reactie verwijderen?'))return;
+  ofResult(await of.client.from('oneflow_comments').delete().eq('id',id));await ofUpdateComments(activeId);return
+ }
+}
+async function ofUpdateComments(id){
+ const d=of.details.get(id);if(!d?.video)return;
+ d.comments=ofResult(await of.client.from('oneflow_comments').select('id,author_id,body,created_at,oneflow_profiles(id,name,photo)').eq('video_id',id).order('created_at',{ascending:true}).limit(500))||[];
+ if(activeRoute==='online-video'&&activeId===id&&$('of-comments'))$('of-comments').innerHTML=ofComments(d)
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-of-action]');if(!b?.dataset.ofAction)return;
+ e.preventDefault();
+ if(of.busy){toast('Er is nog een online actie bezig.');return}
+ of.busy=true;b.disabled=true;
+ ofAction(b.dataset.ofAction,b.dataset.ofId||'',b).catch(e=>toast(ofMsg(e))).finally(()=>{of.busy=false;if(b.isConnected)b.disabled=false;if(['retry','refresh','refresh-session','reports','logout'].includes(b.dataset.ofAction))ofRefreshUI()});
+});
+document.addEventListener('change',e=>{
+ const f=e.target.form;if(f?.id!=='of-upload')return;
+ if(e.target.name==='local'){
+  const p=getPost(e.target.value);if(!p||p.demo)return;of.draft=p;
+  f.elements.title.value=p.title;f.elements.description.value=p.description||'';f.elements.category.value=p.category;f.elements.format.value=p.format;f.elements.room.checked=!!p.room;f.elements.video.value='';
+ }
+ if(e.target.name==='video'&&e.target.files[0]){
+  of.draft=null;if(f.elements.local)f.elements.local.value='';
+  f.elements.title.value=fileNameTitle(e.target.files[0].name);
+ }
+});
+document.addEventListener('submit',e=>{
+ const f=e.target;if(!['of-search','of-login','of-profile','of-upload','of-comment'].includes(f.id))return;
+ e.preventDefault();
+ if(f.id==='of-search'){of.query=f.elements.query.value.trim();of.filter=f.elements.category.value;render();return}
+ if(of.busy){toast('Er is nog een online actie bezig.');return}
+ of.busy=true;const btn=f.querySelector('button[type="submit"]');if(btn)btn.disabled=true;
+ (async()=>{
+  if(!of.ready||!of.client)throw Error('Online verbinding is niet beschikbaar.');
+  if(f.id==='of-login'){
+   ofSetStatus('Inloggen…');const result=ofResult(await of.client.auth.signInWithPassword({email:f.elements.email.value.trim(),password:f.elements.password.value}));f.elements.password.value='';await ofSession(result.session);navigate('online-account');return
+  }
+  if(f.id==='of-profile'){
+   if(!of.user||!of.role)throw Error('Account nog niet goedgekeurd');
+   const m=f.elements,name=m.name.value.trim(),handle=m.handle.value.trim().toLowerCase(),bio=m.bio.value.trim();let photo=of.profile?.photo||'';
+   if(m.removePhoto.checked)photo='';
+   else if(m.photo.files[0])photo=await ofSmallData(await readProfilePhoto(m.photo.files[0]),160);
+   else if(ofCopyPhoto)photo=await ofSmallData(ofCopyPhoto,160);
+   if(!name||!/^[a-z0-9_.-]{1,30}$/.test(handle))throw Error('Vul een geldige naam en gebruikersnaam in.');
+   const row={id:of.user.id,name,handle,bio,photo};
+   if(of.profile)ofResult(await of.client.from('oneflow_profiles').update({name,handle,bio,photo}).eq('id',of.user.id));
+   else ofResult(await of.client.from('oneflow_profiles').insert(row));
+   of.profile=row;ofCopyPhoto=null;await Promise.allSettled([ofLoadOwn(),ofLoadList(true)]);navigate('online-account');toast('Openbaar profiel bewaard!');return
+  }
+  if(f.id==='of-upload'){await ofUploadVideo(f,ofSetStatus);return}
+  if(f.id==='of-comment'){
+   if(!ofCanWrite())throw Error('Log eerst in');const id=f.dataset.ofVideo,body=f.elements.body.value.trim();if(!body)return;
+   ofResult(await of.client.rpc('oneflow_comment',{p_video:id,p_body:body}));f.elements.body.value='';await ofUpdateComments(id)
+  }
+ })().catch(e=>{ofSetStatus(ofMsg(e));toast(ofMsg(e))}).finally(()=>{of.busy=false;if(btn?.isConnected)btn.disabled=false});
+});
+routes.online=ofListPage;
+routes['online-account']=ofAccount;
+routes['online-upload']=ofUpload;
+routes['online-video']=ofDetailPage;
+routes['online-saved']=()=>ofCollection('saved');
+routes['online-following']=()=>ofCollection('following');
+routes['online-moderation']=ofModeration;
+const ofHomeOriginal=routes.home;
+routes.home=()=>ofHomeOriginal().replace('</section>','</section>'+ofHome()).replace('Je eigen uploads en reacties blijven lokaal op dit apparaat.','Lokale uploads blijven op dit apparaat. Gebruik OneFlow online om openbaar te plaatsen.');
+const ofWatchOriginal=routes.watch,ofRoomOriginal=routes.room,ofFlowOriginal=routes.flow,ofProfileOriginal=routes.profile,ofCreateOriginal=routes.create,ofVideoOriginal=routes.video,ofSearchOriginal=routes.search;
+routes.watch=()=>ofLocalExplore('long')+ofWatchOriginal();
+routes.room=()=>ofLocalExplore('room')+ofRoomOriginal();
+routes.flow=()=>'<div class="actions of-flow-link">'+ofButton('Online Flow clips','flow','mode-short','btn primary small')+'</div>'+ofFlowOriginal();
+routes.profile=()=>'<div class="actions">'+ofRoute('Mijn online kanaal','profile','online-account','btn primary')+ofRoute('Online plaatsen','upload','online-upload','btn outline')+'</div>'+ofProfileOriginal().replace('Je profiel en je videobibliotheek.','Je lokale profiel en videobibliotheek op dit apparaat.');
+routes.create=()=>'<div class="actions">'+ofRoute('Online plaatsen','upload','online-upload','btn primary')+'</div>'+ofCreateOriginal().replace('Lokaal testen:','Lokaal maken:');
+routes.video=()=>{const p=getPost(activeId);return (p&&!p.demo?'<div class="actions">'+ofButton('Ook online plaatsen','upload','local-upload','btn primary',p.id)+'</div>':'')+ofVideoOriginal()};
+routes.search=()=>'<div class="actions">'+ofButton('Zoek ook online','search','search-online','btn primary')+'</div>'+ofSearchOriginal();
+window.OneFlowOnline={boot:ofBoot,afterRender:ofOnRender};
 
 </script>
 <script>
