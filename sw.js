@@ -1,8 +1,9 @@
-/* DLC OneFlow 1.4.0 */
+/* DLC OneFlow 1.4.1 */
 const ROOT = self.registration.scope;
-const CACHE = 'DLC-OneFlow-oneflow-v1.4.0-' + ROOT;
+const CACHE = 'DLC-OneFlow-oneflow-v1.4.1-' + ROOT;
 
 const LEGACY = [
+  'DLC-OneFlow-oneflow-v1.4.0-' + ROOT,
   'DLC-OneFlow-oneflow-v1.3.0-' + ROOT,
   'DLC-OneFlow-oneflow-v1.2.2-' + ROOT,
   'DLC-OneFlow-oneflow-v1.0-' + ROOT
@@ -27,7 +28,10 @@ self.addEventListener('activate', event => {
 
 function deadline(promise, ms, fallback) {
   return new Promise(resolve => {
-    const timer = setTimeout(() => resolve(fallback), ms);
+    const timer = setTimeout(
+      () => resolve(fallback), ms
+    );
+
     Promise.resolve(promise).then(
       result => {
         clearTimeout(timer);
@@ -48,6 +52,7 @@ async function cached(key) {
       if (hit && hit.ok) return hit;
     } catch (_) {}
   }
+
   return null;
 }
 
@@ -64,7 +69,9 @@ function live(request, key, background = false) {
   return fetch(request, {
     cache: 'no-store',
     signal: controller.signal
+
   }).then(response => {
+
     if (!background) clear();
 
     if (!response.ok) {
@@ -85,6 +92,7 @@ function live(request, key, background = false) {
     return { response, update };
 
   }).catch(() => {
+
     clear();
 
     return {
@@ -107,11 +115,16 @@ function offlinePage() {
 }
 
 async function decide(request, key, isIndex, force) {
-  const hit = await deadline(cached(key), 650, null);
+
+  const hit = await deadline(
+    cached(key), 650, null
+  );
 
   if (hit && !force) {
+
     const refresh = live(request, key, true)
       .then(async next => {
+
         if (next.response?.body) {
           next.response.body.cancel().catch(() => {});
         }
@@ -141,6 +154,7 @@ async function decide(request, key, isIndex, force) {
   }
 
   const update = pending.then(async next => {
+
     if (next.response?.body) {
       next.response.body.cancel().catch(() => {});
     }
@@ -157,6 +171,7 @@ async function decide(request, key, isIndex, force) {
 }
 
 self.addEventListener('fetch', event => {
+
   const request = event.request;
 
   if (
