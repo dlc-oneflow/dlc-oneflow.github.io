@@ -1,13 +1,15 @@
-
-/* DLC OneFlow 1.3.0 – International Update */
+/* DLC OneFlow 1.4.0 */
 const ROOT = self.registration.scope;
-const CACHE = 'DLC-OneFlow-oneflow-v1.3.0-' + ROOT;
+const CACHE = 'DLC-OneFlow-oneflow-v1.4.0-' + ROOT;
+
 const LEGACY = [
+  'DLC-OneFlow-oneflow-v1.3.0-' + ROOT,
   'DLC-OneFlow-oneflow-v1.2.2-' + ROOT,
   'DLC-OneFlow-oneflow-v1.0-' + ROOT
 ];
 
 const INDEX = new URL('index.html', ROOT).href;
+
 const ASSETS = [
   'index.html',
   'manifest.json',
@@ -51,7 +53,8 @@ async function cached(key) {
 
 function live(request, key, background = false) {
   const controller = new AbortController();
-  const timer = setTimeout(
+
+  let timer = setTimeout(
     () => controller.abort(),
     background ? 30000 : 10000
   );
@@ -80,8 +83,10 @@ function live(request, key, background = false) {
       .finally(clear);
 
     return { response, update };
+
   }).catch(() => {
     clear();
+
     return {
       response: null,
       update: Promise.resolve()
@@ -110,6 +115,7 @@ async function decide(request, key, isIndex, force) {
         if (next.response?.body) {
           next.response.body.cancel().catch(() => {});
         }
+
         await next.update;
       });
 
@@ -138,11 +144,14 @@ async function decide(request, key, isIndex, force) {
     if (next.response?.body) {
       next.response.body.cancel().catch(() => {});
     }
+
     await next.update;
   });
 
   return {
-    response: hit || (isIndex ? offlinePage() : Response.error()),
+    response: hit || (
+      isIndex ? offlinePage() : Response.error()
+    ),
     update
   };
 }
@@ -168,13 +177,22 @@ self.addEventListener('fetch', event => {
   if (!isIndex && !isAsset) return;
 
   const key = isIndex ? INDEX : request.url;
-  const force = isIndex && url.searchParams.has('update');
 
-  const work = decide(request, key, isIndex, force);
+  const force = isIndex &&
+    url.searchParams.has('update');
+
+  const work = decide(
+    request,
+    key,
+    isIndex,
+    force
+  );
 
   event.respondWith(
     work.then(result => result.response)
-      .catch(() => isIndex ? offlinePage() : Response.error())
+      .catch(() =>
+        isIndex ? offlinePage() : Response.error()
+      )
   );
 
   event.waitUntil(
