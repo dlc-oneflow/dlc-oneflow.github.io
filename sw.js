@@ -1,8 +1,9 @@
-/* DLC OneFlow 1.8.0 */
+/* DLC OneFlow 1.9.0 */
 const ROOT = self.registration.scope;
-const CACHE = 'DLC-OneFlow-oneflow-v1.8.0-' + ROOT;
+const CACHE = 'DLC-OneFlow-oneflow-v1.9.0-' + ROOT;
 
 const LEGACY = [
+  'DLC-OneFlow-oneflow-v1.8.0-' + ROOT,
   'DLC-OneFlow-oneflow-v1.7.0-' + ROOT,
   'DLC-OneFlow-oneflow-v1.6.0-' + ROOT,
   'DLC-OneFlow-oneflow-v1.5.0-' + ROOT,
